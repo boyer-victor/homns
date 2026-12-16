@@ -13,6 +13,7 @@ struct Session {
 
 #[derive(Clone, PartialEq)]
 struct Outcome {
+    title: String,
     text: String,
     transfer: Transfer,
     client_ms: f64,
@@ -47,6 +48,12 @@ enum Attempt {
 }
 
 async fn attempt(session: &Session, index: usize, retried: bool) -> Result<Attempt, String> {
+    let title = session
+        .meta
+        .records
+        .get(index)
+        .cloned()
+        .ok_or_else(|| "record no longer available".to_string())?;
     let seed = query_seed().map_err(|e| format!("entropy: {e:?}"))?;
     let started = now_ms();
     let query = session
@@ -69,19 +76,25 @@ async fn attempt(session: &Session, index: usize, retried: bool) -> Result<Attem
     let finished = now_ms();
     let params = session.meta.params().map_err(describe("parameters"))?;
     Ok(Attempt::Done(Outcome {
+        title,
         text: String::from_utf8_lossy(&bytes).into_owned(),
         transfer: Transfer::of(&params),
         client_ms: (prepared - started) + (finished - received),
     }))
 }
 
-async fn retrieve(session: Rc<Session>, index: usize) -> Result<(Rc<Session>, Outcome), String> {
+async fn retrieve(
+    session: Rc<Session>,
+    index: usize,
+    install: impl Fn(Rc<Session>),
+) -> Result<Outcome, String> {
     match attempt(&session, index, false).await? {
-        Attempt::Done(outcome) => Ok((session, outcome)),
+        Attempt::Done(outcome) => Ok(outcome),
         Attempt::Stale => {
             let fresh = Rc::new(open_session().await?);
+            install(fresh.clone());
             match attempt(&fresh, index, true).await? {
-                Attempt::Done(outcome) => Ok((fresh, outcome)),
+                Attempt::Done(outcome) => Ok(outcome),
                 Attempt::Stale => Err("query: digest changed again".to_string()),
             }
         }
@@ -125,11 +138,12 @@ pub fn app() -> Html {
             busy.set(true);
             error.set(None);
             spawn_local(async move {
-                match retrieve(current, index).await {
-                    Ok((next, result)) => {
-                        session.set(Some(next));
-                        outcome.set(Some(result));
-                    }
+                let install = {
+                    let session = session.clone();
+                    move |next: Rc<Session>| session.set(Some(next))
+                };
+                match retrieve(current, index, install).await {
+                    Ok(result) => outcome.set(Some(result)),
                     Err(message) => error.set(Some(message)),
                 }
                 busy.set(false);
@@ -171,6 +185,7 @@ pub fn app() -> Html {
     let result = match &*outcome {
         Some(found) => html! {
             <section class="result">
+                <h2>{ found.title.clone() }</h2>
                 <pre>{ found.text.clone() }</pre>
                 <table class="stats">
                     <tbody>
