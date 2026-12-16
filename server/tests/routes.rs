@@ -133,3 +133,39 @@ async fn index_redirect_health_and_headers() {
     let (status, _, _) = send(app, get("/elsewhere")).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
+
+#[tokio::test]
+async fn stale_digest_wins_over_body_length() {
+    let (status, _, _) = send(
+        app(),
+        post(&format!("/pir/query/{}", "0".repeat(64)), vec![0; 3073]),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+}
+
+#[tokio::test]
+async fn static_assets_are_never_served_stale() {
+    let config = Config {
+        bind: "127.0.0.1:0".into(),
+        static_dir: "static".into(),
+        records_dir: Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/records"),
+        rows: 256,
+        cols_per_record: 16,
+    };
+    let static_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../static");
+    let app = router(Arc::new(AppState::load(&config).unwrap()), &static_dir);
+    let (status, headers, body) = send(app.clone(), get("/pir/static/style.css")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(!body.is_empty());
+    assert_eq!(headers["cache-control"], "no-cache");
+    assert!(!headers.contains_key("last-modified"));
+    let conditional = Request::builder()
+        .uri("/pir/static/style.css")
+        .header("if-modified-since", "Fri, 01 Jan 2100 00:00:00 GMT")
+        .body(Body::empty())
+        .unwrap();
+    let (status, headers, _) = send(app, conditional).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(headers["cache-control"], "no-cache");
+}
