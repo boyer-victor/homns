@@ -16,7 +16,6 @@ pub fn bytes_to_words(bytes: &[u8]) -> Option<Vec<u32>> {
     )
 }
 
-#[allow(dead_code)]
 pub(crate) fn dot(a: &[u32], b: &[u32]) -> u32 {
     a.iter()
         .zip(b)

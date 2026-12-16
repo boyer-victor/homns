@@ -1,7 +1,11 @@
+mod database;
+mod meta;
 mod params;
 mod wire;
 mod xof;
 
+pub use database::{Database, DatabaseError};
+pub use meta::{META_VERSION, Meta};
 pub use params::{
     CBD_ETA, DELTA_SHIFT, LENGTH_PREFIX_BYTES, LWE_N, MAX_COLS, MAX_ROWS, Params, ParamsError,
 };
