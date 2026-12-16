@@ -1,0 +1,88 @@
+:root {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  padding: 2rem 1rem;
+  background: #0d1117;
+  color: #c9d1d9;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  line-height: 1.5;
+}
+
+main {
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+h1 {
+  font-size: 1.25rem;
+  margin: 0 0 1rem;
+}
+
+.records {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+button {
+  padding: 0.5rem 0.75rem;
+  background: #161b22;
+  color: inherit;
+  border: 1px solid #30363d;
+  border-radius: 4px;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: #8b949e;
+}
+
+button:focus-visible {
+  outline: 3px solid #58a6ff;
+  outline-offset: 2px;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+pre {
+  margin: 1rem 0;
+  padding: 1rem;
+  background: #010409;
+  border: 1px solid #30363d;
+  border-radius: 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.error {
+  color: #ff7b72;
+}
+
+.status {
+  color: #8b949e;
+}
+
+.stats {
+  border-collapse: collapse;
+}
+
+.stats th,
+.stats td {
+  padding: 0.25rem 1rem 0.25rem 0;
+  text-align: left;
+  font-weight: normal;
+}
+
+.stats th {
+  color: #8b949e;
+}
