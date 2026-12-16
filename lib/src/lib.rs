@@ -1,9 +1,11 @@
+mod client;
 mod database;
 mod meta;
 mod params;
 mod wire;
 mod xof;
 
+pub use client::{Client, ClientError};
 pub use database::{Database, DatabaseError};
 pub use meta::{META_VERSION, Meta};
 pub use params::{
